@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teachable Machine Image Model – File Upload</title>
+  
+  <!-- Firebase SDKs (ถ้าไม่ใช้ก็ลบออกได้) -->
+  <script defer src="/__/firebase/12.0.0/firebase-app-compat.js"></script>
+  <script defer src="/__/firebase/12.0.0/firebase-auth-compat.js"></script>
+  <script defer src="/__/firebase/12.0.0/firebase-database-compat.js"></script>
+  <script defer src="/__/firebase/12.0.0/firebase-firestore-compat.js"></script>
+  <script defer src="/__/firebase/12.0.0/firebase-functions-compat.js"></script>
+  <script defer src="/__/firebase/12.0.0/firebase-messaging-compat.js"></script>
+  <script defer src="/__/firebase/12.0.0/firebase-storage-compat.js"></script>
+  <script defer src="/__/firebase/12.0.0/firebase-analytics-compat.js"></script>
+  <script defer src="/__/firebase/12.0.0/firebase-remote-config-compat.js"></script>
+  <script defer src="/__/firebase/12.0.0/firebase-performance-compat.js"></script>
+  <script defer src="/__/firebase/init.js?useEmulator=true"></script>
+  
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --primary-color: #2563eb;
+      --primary-hover: #1d4ed8;
+      --secondary-color: #64748b;
+      --background: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text-primary: #1e293b;
+      --text-secondary: #64748b;
+      --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: var(--background);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    .header {
+      background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%);
+      color: white;
+      padding: 2rem;
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 1.75rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .header p {
+      opacity: 0.9;
+      font-size: 0.95rem;
+      font-weight: 300;
+    }
+
+    .content {
+      padding: 2rem;
+    }
+
+    .upload-section {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .file-input-wrapper {
+      position: relative;
+      display: inline-block;
+      margin-bottom: 1.5rem;
+    }
+
+    .file-input {
+      position: absolute;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .file-input-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.875rem 1.5rem;
+      background: var(--surface);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .file-input-label:hover {
+      border-color: var(--primary-color);
+      color: var(--primary-color);
+      background: rgba(37, 99, 235, 0.05);
+    }
+
+    .file-input-label::before {
+      content: "📁";
+      font-size: 1.25rem;
+    }
+
+    .preview-container {
+      margin-bottom: 2rem;
+      text-align: center;
+    }
+
+    .preview {
+      max-width: 100%;
+      max-height: 300px;
+      border-radius: var(--radius-sm);
+      box-shadow: var(--shadow);
+      display: none;
+      margin: 0 auto;
+    }
+
+    .preview.show {
+      display: block;
+    }
+
+    .predict-button {
+      background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%);
+      color: white;
+      border: none;
+      padding: 0.875rem 2rem;
+      border-radius: var(--radius-sm);
+      font-weight: 500;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .predict-button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .predict-button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .predict-button:disabled {
+      background: var(--border);
+      color: var(--text-secondary);
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .loading {
+      display: none;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+    }
+
+    .loading.show {
+      display: flex;
+      justify-content: center;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid var(--border);
+      border-top: 2px solid var(--primary-color);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .results {
+      margin-top: 2rem;
+    }
+
+    .results-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      color: var(--text-primary);
+      text-align: center;
+    }
+
+    .prediction-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      margin-bottom: 0.5rem;
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      border-left: 4px solid transparent;
+      transition: all 0.2s ease;
+    }
+
+    .prediction-item.high-confidence {
+      border-left-color: var(--primary-color);
+      background: rgba(37, 99, 235, 0.05);
+    }
+
+    .prediction-label {
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .prediction-score {
+      font-weight: 600;
+      color: var(--primary-color);
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 0.5rem;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary-color), var(--primary-hover));
+      border-radius: 2px;
+      transition: width 0.3s ease;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 1rem 0.5rem;
+      }
+      
+      .header {
+        padding: 1.5rem 1rem;
+      }
+      
+      .header h1 {
+        font-size: 1.5rem;
+      }
+      
+      .content {
+        padding: 1.5rem 1rem;
+      }
+    }
+
+    .fade-in {
+      animation: fadeIn 0.3s ease-in;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+  
+  <!-- TensorFlow.js และ Teachable Machine Image Library -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+</head>
+
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>AI Image Classifier</h1>
+      <p>อัปโหลดรูปภาพเพื่อให้ AI ทำนายผลลัพธ์</p>
+    </div>
+    
+    <div class="content">
+      <div class="upload-section">
+        <div class="file-input-wrapper">
+          <input type="file" id="image-upload" class="file-input" accept="image/*">
+          <label for="image-upload" class="file-input-label">
+            เลือกรูปภาพ
+          </label>
+        </div>
+        
+        <div class="preview-container">
+          <img id="preview" class="preview" src="/placeholder.svg" alt="Preview">
+        </div>
+        
+        <button id="predict-button" class="predict-button" disabled>
+          🔍 วิเคราะห์รูปภาพ
+        </button>
+        
+        <div id="loading" class="loading">
+          <div class="spinner"></div>
+          <span>กำลังวิเคราะห์...</span>
+        </div>
+      </div>
+      
+      <div id="results" class="results" style="display: none;">
+        <div class="results-title">ผลการวิเคราะห์</div>
+        <div id="label-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="text/javascript">
+    const URL = "https://teachablemachine.withgoogle.com/models/J8muBqb6L/";
+    let model, maxPredictions;
+
+    // โหลดโมเดล
+    async function loadModel() {
+      try {
+        const modelURL = URL + "model.json";
+        const metadataURL = URL + "metadata.json";
+        model = await tmImage.load(modelURL, metadataURL);
+        maxPredictions = model.getTotalClasses();
+        
+        // ปลดล็อกปุ่มเมื่อโหลดเสร็จ
+        document.getElementById("predict-button").disabled = false;
+        console.log("Model loaded successfully");
+      } catch (error) {
+        console.error("Error loading model:", error);
+        alert("เกิดข้อผิดพลาดในการโหลดโมเดล");
+      }
+    }
+
+    // อ่านไฟล์รูปและแสดง preview
+    document.getElementById("image-upload").addEventListener("change", function(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const preview = document.getElementById("preview");
+        preview.src = e.target.result;
+        preview.classList.add("show", "fade-in");
+        
+        // ซ่อนผลลัพธ์เก่า
+        document.getElementById("results").style.display = "none";
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // เมื่อคลิกปุ่ม Predict ให้เรียก predict
+    document.getElementById("predict-button").addEventListener("click", async () => {
+      const img = document.getElementById("preview");
+      if (!img.src || !img.classList.contains("show")) {
+        alert("กรุณาเลือกไฟล์รูปภาพก่อน");
+        return;
+      }
+
+      // แสดง loading
+      const loading = document.getElementById("loading");
+      const predictButton = document.getElementById("predict-button");
+      loading.classList.add("show");
+      predictButton.disabled = true;
+
+      try {
+        const prediction = await model.predict(img, false);
+        
+        // เคลียร์ผลลัพธ์เก่า
+        const labelContainer = document.getElementById("label-container");
+        labelContainer.innerHTML = "";
+        
+        // เรียงลำดับตามความน่าจะเป็น
+        const sortedPredictions = prediction.sort((a, b) => b.probability - a.probability);
+        
+        // สร้างผลลัพธ์ใหม่
+        sortedPredictions.forEach((pred, index) => {
+          const div = document.createElement("div");
+          div.className = "prediction-item fade-in";
+          if (pred.probability > 0.5) {
+            div.classList.add("high-confidence");
+          }
+          
+          const percentage = (pred.probability * 100).toFixed(1);
+          
+          div.innerHTML = `
+            <span class="prediction-label">${pred.className}</span>
+            <span class="prediction-score">${percentage}%</span>
+            <div class="progress-bar">
+              <div class="progress-fill" style="width: ${percentage}%"></div>
+            </div>
+          `;
+          
+          labelContainer.appendChild(div);
+          
+          // เพิ่ม delay สำหรับ animation
+          setTimeout(() => {
+            div.style.animationDelay = `${index * 0.1}s`;
+          }, 50);
+        });
+        
+        // แสดงผลลัพธ์
+        document.getElementById("results").style.display = "block";
+        
+      } catch (error) {
+        console.error("Error during prediction:", error);
+        alert("เกิดข้อผิดพลาดในการวิเคราะห์รูปภาพ");
+      } finally {
+        // ซ่อน loading
+        loading.classList.remove("show");
+        predictButton.disabled = false;
+      }
+    });
+
+    // เริ่มโหลดโมเดลทันทีที่เปิดหน้า
+    loadModel();
+  </script>
+</body>
+</html>
